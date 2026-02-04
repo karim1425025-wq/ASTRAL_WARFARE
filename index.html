@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ASTRAL_WARFARE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            margin: 0; overflow: hidden; 
+            background: #000;
+            font-family: 'Lato', sans-serif; 
+            touch-action: none; user-select: none;
+            color: #fff;
+        }
+
+        #bg-layer {
+            position: absolute; top:0; left:0; width:100%; height:100%;
+            background: radial-gradient(circle at center, #0b1021, #000000);
+            z-index: 0;
+            transition: filter 180s linear;
+        }
+
+        canvas { display: block; width: 100%; height: 100%; position: absolute; z-index: 1; cursor: crosshair; }
+
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+        /* --- MENU --- */
+        #menu-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 100; pointer-events: auto;
+            display: flex; flex-direction: column; justify-content: center;
+            padding-left: 10%;
+            background: rgba(0, 0, 0, 0.4); 
+        }
+
+        .game-logo {
+            font-family: 'Cinzel', serif; font-size: 70px; color: #fff;
+            letter-spacing: 8px; text-transform: uppercase; margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(0, 191, 255, 0.8);
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            display: inline-block; width: fit-content; padding-bottom: 10px;
+        }
+
+        .stats-row { font-family: 'Cinzel', serif; color: #88cfff; margin-bottom: 40px; font-size: 14px; }
+
+        .menu-link {
+            font-family: 'Cinzel', serif; font-size: 26px; color: #888;
+            cursor: pointer; text-transform: uppercase; letter-spacing: 3px;
+            transition: 0.3s; margin-bottom: 20px; display: flex; align-items: center; width: fit-content;
+        }
+        .menu-link:hover { color: #fff; text-shadow: 0 0 15px #00eaff; padding-left: 15px; }
+        .menu-link::before { content: '❖'; margin-right: 10px; opacity: 0; transform: translateX(-10px); transition: 0.3s; color: #00eaff; font-size: 20px;}
+        .menu-link:hover::before { opacity: 1; transform: translateX(0); }
+
+        /* تعديل تصميم شريط النصائح */
+        #tip-bar {
+            position: fixed; bottom: 30px; left: 10%; 
+            color: #5599ff; font-size: 14px; font-family: 'Cinzel', serif; letter-spacing: 1px;
+            opacity: 0; text-shadow: 0 0 10px #0055ff;
+            transition: opacity 1.5s ease-in-out; /* انيميشن ناعم جداً */
+            border-left: 3px solid #00eaff;
+            padding-left: 15px;
+            max-width: 60%;
+        }
+
+        /* Settings Modal */
+        #settings-modal, #control-selector {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 200; pointer-events: auto;
+            justify-content: center; align-items: center; flex-direction: column;
+        }
+        
+        #control-selector { z-index: 300; background: rgba(0,0,0,0.95); }
+
+        .settings-box {
+            border: 1px solid #00eaff; padding: 40px; width: 500px; text-align: center;
+            background: rgba(0, 20, 40, 0.8); box-shadow: 0 0 30px rgba(0, 234, 255, 0.2);
+            position: relative;
+        }
+        .setting-row {
+            display: flex; justify-content: space-between; align-items: center;
+            margin: 20px 0; font-family: 'Cinzel', serif; font-size: 20px; color: #fff;
+        }
+        .setting-btn {
+            background: transparent; border: 1px solid #5599ff; color: #5599ff;
+            padding: 10px 20px; cursor: pointer; font-family: 'Lato', sans-serif;
+            transition: 0.3s; width: 200px; font-weight: bold;
+        }
+        .setting-btn:hover { background: #5599ff; color: #000; }
+        .setting-btn.active { background: #00eaff; color: #000; border-color: #00eaff; box-shadow: 0 0 15px #00eaff; }
+
+        .selector-option {
+            width: 100%; padding: 15px; margin: 10px 0;
+            background: rgba(0, 50, 100, 0.3); border: 1px solid #5599ff;
+            color: #fff; font-family: 'Cinzel', serif; font-size: 18px; cursor: pointer;
+            transition: 0.2s;
+        }
+        .selector-option:hover { background: #00eaff; color: #000; transform: scale(1.02); }
+
+        /* HUD */
+        .hud-bar {
+            position: absolute; top: 0; left: 0; width: 100%;
+            padding: 20px; box-sizing: border-box;
+            display: flex; justify-content: space-between; align-items: flex-start;
+            pointer-events: auto;
+        }
+        .hud-stats { font-family: 'Cinzel', serif; color: #bde0ff; text-shadow: 0 0 5px #0055ff; font-size: 18px; }
+        
+        .hud-btn {
+            background: rgba(40,40,40,0.6); border: 1px solid #aaa; color: #ddd;
+            padding: 8px 20px; cursor: pointer; font-family: 'Cinzel', serif; letter-spacing: 1px;
+            backdrop-filter: blur(4px); transition: 0.2s;
+        }
+        .hud-btn:hover { background: #fff; color: #000; box-shadow: 0 0 15px #fff; }
+
+        #health-container {
+            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+            width: 300px; height: 5px; background: rgba(255,255,255,0.1); border-radius: 2px;
+        }
+        #health-fill { width: 100%; height: 100%; background: #00ffff; box-shadow: 0 0 15px #00ffff; transition: width 0.2s; }
+
+        #medkit-btn {
+            display: none; position: absolute; left: 30px; bottom: 80px; pointer-events: auto;
+            width: 70px; height: 70px; border-radius: 50%;
+            background: rgba(0, 255, 100, 0.2); color: #0f0; border: 2px solid #0f0;
+            font-size: 24px; font-weight: bold; align-items: center; justify-content: center; 
+            cursor: pointer; box-shadow: 0 0 20px #0f0; backdrop-filter: blur(5px); font-family: 'Cinzel', serif;
+        }
+        #medkit-btn:active { transform: scale(0.95); }
+        .stock-count { 
+            position: absolute; top: -5px; right: -5px; background: #fff; color: #000; 
+            width: 20px; height: 20px; border-radius: 50%; font-size: 12px; 
+            display: flex; align-items: center; justify-content: center; font-weight: bold;
+        }
+
+        #boss-ui {
+            display: none; position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+            width: 500px; text-align: center;
+        }
+        #boss-name { color:#ff5555; font-family:'Cinzel',serif; font-size:14px; margin-bottom:5px; }
+        #boss-hp-frame { width: 100%; height: 8px; background: #220000; border: 1px solid #ff4444; }
+        #boss-hp-fill { width: 100%; height: 100%; background: #ff0000; box-shadow: 0 0 15px #ff0000; }
+
+        #reward-modal {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 10, 20, 0.95); z-index: 200; pointer-events: auto;
+            align-items: center; justify-content: center; flex-direction: column;
+        }
+        .modal-title { font-family: 'Cinzel', serif; font-size: 35px; color: #ffd700; margin-bottom: 40px; text-shadow: 0 0 20px #ffd700; }
+        .reward-card {
+            border: 1px solid #5599ff; padding: 25px; margin: 15px; width: 350px; text-align: center;
+            cursor: pointer; background: rgba(0, 50, 80, 0.3); transition: 0.3s; position: relative; overflow: hidden;
+        }
+        .reward-card:hover { background: rgba(85, 153, 255, 0.2); border-color: #fff; transform: scale(1.05); }
+        .reward-card h3 { font-family: 'Cinzel', serif; margin: 0 0 10px 0; color: #fff; }
+        .reward-card p { font-size: 12px; color: #aaa; margin: 0; }
+
+        #game-msg {
+            position: absolute; top: 20%; left: 50%; transform: translateX(-50%);
+            font-family: 'Cinzel', serif; font-size: 24px; color: #ff5555;
+            text-shadow: 0 0 10px #ff0000; opacity: 0; transition: opacity 0.5s;
+        }
+        
+        #pause-menu {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 150; pointer-events: auto;
+            flex-direction: column; align-items: center; justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="bg-layer"></div>
+    <canvas id="gameCanvas"></canvas>
+    <div id="game-msg">CHAOS EFFECT TRIGGERED!</div>
+
+    <div id="ui-layer">
+        <div class="hud-bar" id="hud" style="display:none;">
+            <div class="hud-stats">
+                <div>SCORE: <span id="score-el">0</span></div>
+                <div style="font-size:14px; opacity:0.7;">LEVEL <span id="lvl-el">1</span></div>
+                <div style="font-size:12px; color:#ffaa00; margin-top:5px;" id="campaign-status"></div>
+            </div>
+            <button class="hud-btn" onclick="playUiSound('click'); togglePause()">PAUSE</button>
+        </div>
+
+        <div id="health-container" style="display:none;"><div id="health-fill"></div></div>
+        
+        <div id="boss-ui">
+            <div id="boss-name">ANCIENT GUARDIAN</div>
+            <div id="boss-hp-frame"><div id="boss-hp-fill"></div></div>
+        </div>
+
+        <div id="medkit-btn" onclick="useMedkit()">
+            ✚
+            <div class="stock-count" id="medkit-stock">0</div>
+        </div>
+
+        <div id="reward-modal">
+            <div class="modal-title">SUPPLY CACHE</div>
+            <div class="reward-card" onclick="playUiSound('click'); applyReward('DRONE')">
+                <h3>ASSAULT DRONE</h3>
+                <p>Deploys a permanent ally ship.</p>
+            </div>
+            <div class="reward-card" onclick="playUiSound('click'); applyReward('MEDKIT')">
+                <h3>NANO-REPAIR KIT</h3>
+                <p>Store a full heal kit (Max 2).</p>
+            </div>
+        </div>
+        
+        <div id="pause-menu">
+             <div class="menu-link" onmouseenter="playUiSound('hover')" onclick="playUiSound('click'); togglePause()" style="justify-content:center; color:#fff;">RESUME COMBAT</div>
+             <div class="menu-link" onmouseenter="playUiSound('hover')" onclick="playUiSound('click'); exitToMenu()" style="justify-content:center; color:#ff5555;">ABORT MISSION</div>
+        </div>
+    </div>
+
+    <div id="menu-screen">
+        <div class="game-logo">ASTRAL<br>WARFARE</div>
+        
+        <div class="stats-row">
+            BEST SCORE: <span id="best-score" style="color:#fff">0</span> &nbsp;|&nbsp; 
+            BEST LEVEL: <span id="best-lvl" style="color:#fff">1</span>
+        </div>
+
+        <div class="menu-link" onmouseenter="playUiSound('hover')" onclick="playUiSound('click'); startGame('BOSS')">BOSS RUSH</div>
+        <div class="menu-link" onmouseenter="playUiSound('hover')" onclick="playUiSound('click'); startGame('CLASSIC')">CLASSIC MODE</div>
+        <div class="menu-link" onmouseenter="playUiSound('hover')" onclick="playUiSound('click'); startGame('MIX')">CAMPAIGN</div>
+        <div class="menu-link" onmouseenter="playUiSound('hover')" onclick="playUiSound('click'); openSettings()">SETTINGS</div>
+        
+        <div id="tip-bar">SYSTEM: INITIALIZING COMBAT PROTOCOLS...</div>
+    </div>
+
+    <div id="settings-modal">
+        <div class="settings-box">
+            <h2 style="font-family:'Cinzel'; color:#fff; border-bottom:1px solid #333; padding-bottom:10px;">SYSTEM CONFIG</h2>
+            <div class="setting-row">
+                <span>INPUT MODE:</span>
+                <button id="ctrl-toggle-btn" class="setting-btn" onclick="playUiSound('click'); openControlSelector()">KEYBOARD</button>
+            </div>
+            <p style="color:#888; font-size:12px; margin-top:0;">TOGETHER = P1 (Arrows) + P2 (Mouse)</p>
+            <div class="setting-row" style="margin-top:40px; justify-content:center;">
+                <button class="menu-link" onmouseenter="playUiSound('hover')" onclick="playUiSound('click'); closeSettings()" style="margin:0; font-size:20px;">SAVE & RETURN</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="control-selector">
+        <div class="settings-box" style="width: 400px; border-color: #ffaa00;">
+            <h3 style="font-family:'Cinzel'; color:#ffaa00; margin-bottom:20px;">SELECT CONTROL MODE</h3>
+            
+            <button class="selector-option" onmouseenter="playUiSound('hover')" onclick="selectControlMode('KEYBOARD')">
+                KEYBOARD <span style="font-size:12px; color:#aaa; display:block;">Arrows to move, Space to shoot</span>
+            </button>
+            
+            <button class="selector-option" onmouseenter="playUiSound('hover')" onclick="selectControlMode('MOUSE')">
+                MOUSE <span style="font-size:12px; color:#aaa; display:block;">Follows cursor, Click to shoot</span>
+            </button>
+            
+            <button class="selector-option" onmouseenter="playUiSound('hover')" onclick="selectControlMode('TOGETHER')">
+                TOGETHER <span style="font-size:12px; color:#ffaa00; display:block;">P1 (Keys) + P2 (Mouse)</span>
+            </button>
+
+            <button class="menu-link" onclick="playUiSound('click'); closeControlSelector()" style="margin:20px auto 0 auto; font-size:16px; color:#aaa;">CANCEL</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const bgLayer = document.getElementById('bg-layer');
+        let w, h;
+
+        function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- TIP SYSTEM ENHANCED (نظام النصائح الجديد) ---
+        const tips = [
+            "TIP: BLUE ENEMIES TRIGGER CHAOS EFFECTS UPON DEATH.",
+            "INTEL: DEFEAT BOSSES TO UPGRADE WEAPON POWER.",
+            "TACTIC: CONSTANT MOVEMENT REDUCES ENEMY ACCURACY.",
+            "CO-OP: PLAYER 2 USES THE MOUSE TO TARGET INDEPENDENTLY.",
+            "WARNING: ANCIENT GUARDIANS HAVE MASSIVE HP POOLS.",
+            "LORE: THE ASTRAL CORE RESONATES WITH YOUR SCORE.",
+            "ADVICE: SAVE YOUR MEDKITS FOR BOSS FIGHTS.",
+            "SYSTEM: SHIELDS REGENERATE BETWEEN CAMPAIGN WAVES."
+        ];
+        
+        let tipIdx = 0;
+        // تغيير النصيحة كل 10 ثواني مع انيميشن
+        setInterval(() => {
+            const tb = document.getElementById('tip-bar');
+            // 1. اخفاء النص
+            tb.style.opacity = 0;
+            
+            setTimeout(() => {
+                // 2. تغيير النص والظهور مرة اخرى
+                tipIdx = (tipIdx + 1) % tips.length;
+                tb.innerText = tips[tipIdx];
+                tb.style.opacity = 1; // Fade In
+            }, 1500); // ينتظر ثانية ونصف حتى يختفي تماماً
+        }, 10000); // كل 10 ثواني
+
+        let gameSettings = { controlMode: 'KEYBOARD' };
+
+        function loadData() {
+            document.getElementById('best-score').innerText = localStorage.getItem('astral_max_score') || 0;
+            document.getElementById('best-lvl').innerText = localStorage.getItem('astral_max_lvl') || 1;
+            const savedMode = localStorage.getItem('astral_control_mode');
+            if(savedMode) gameSettings.controlMode = savedMode;
+            updateSettingsUI();
+        }
+        loadData();
+
+        let bgHue = 0;
+        setInterval(() => {
+            bgHue = (bgHue + 45) % 360;
+            bgLayer.style.filter = `hue-rotate(${bgHue}deg)`;
+        }, 180000); 
+
+        let stars = [];
+        for(let i=0; i<100; i++) stars.push({x:Math.random()*w, y:Math.random()*h, s:Math.random()*2, v:Math.random()*0.5 + 0.1});
+
+        // --- AUDIO SYSTEM (PRESTIGE SOUNDS) ---
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudio() { if(!audioCtx) audioCtx = new AudioCtx(); if(audioCtx.state === 'suspended') audioCtx.resume(); }
+
+        // دالة الأصوات الفخمة الجديدة
+        window.playUiSound = function(type) {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            const t = audioCtx.currentTime;
+
+            if (type === 'hover') {
+                // صوت "همهمة" تقنية خفيفة (Tech Hum) بدلاً من الصفارة
+                osc.type = 'triangle'; // موجة أنعم وأكثر جدية
+                osc.frequency.setValueAtTime(150, t);
+                osc.frequency.linearRampToValueAtTime(200, t + 0.05); // ارتفاع بسيط جداً
+                
+                gain.gain.setValueAtTime(0.05, t); // صوت منخفض
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+                
+                osc.start(t); osc.stop(t + 0.05);
+
+            } else if (type === 'click') {
+                // صوت "كبس" ثقيل (Heavy Mechanical Switch)
+                osc.type = 'square'; // موجة خشنة لتعطي شعور الميكانيكا
+                osc.frequency.setValueAtTime(100, t); // تردد منخفض (Bass)
+                osc.frequency.exponentialRampToValueAtTime(40, t + 0.15); // هبوط سريع للتردد (Kick effect)
+                
+                gain.gain.setValueAtTime(0.1, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+                
+                osc.start(t); osc.stop(t + 0.15);
+            }
+        }
+
+        function playTone(type) {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            const t = audioCtx.currentTime;
+            if(type==='shoot') {
+                osc.type='triangle'; osc.frequency.setValueAtTime(400,t); osc.frequency.exponentialRampToValueAtTime(100,t+0.1);
+                gain.gain.setValueAtTime(0.05,t); gain.gain.linearRampToValueAtTime(0,t+0.1);
+            } else if(type==='hit') {
+                osc.type='sawtooth'; osc.frequency.setValueAtTime(100,t);
+                gain.gain.setValueAtTime(0.05,t); gain.gain.linearRampToValueAtTime(0,t+0.1);
+            }
+            osc.start(t); osc.stop(t+0.1);
+        }
+
+        let keys = {};
+        let touch = { active: false, x: 0, y: 0 };
+        let mouse = { x: w/2, y: h/2, down: false };
+
+        window.addEventListener('keydown', e => {
+            keys[e.key] = true;
+            if(e.code === 'Space') keys['Space'] = true;
+            if(e.key === ' ' || e.code === 'Space') e.preventDefault();
+        });
+        window.addEventListener('keyup', e => {
+            keys[e.key] = false;
+            if(e.code === 'Space') keys['Space'] = false;
+        });
+
+        canvas.addEventListener('touchstart', e => { touch.active=true; updateTouch(e); tryShoot(); e.preventDefault(); }, {passive:false});
+        canvas.addEventListener('touchmove', e => { updateTouch(e); e.preventDefault(); }, {passive:false});
+        canvas.addEventListener('touchend', () => touch.active=false);
+        function updateTouch(e) { touch.x = e.touches[0].clientX; touch.y = e.touches[0].clientY; player.x = touch.x; player.y = touch.y; }
+
+        window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+        window.addEventListener('mousedown', e => { if(e.button === 0) mouse.down = true; });
+        window.addEventListener('mouseup', () => mouse.down = false);
+
+        let gameLoopId, logicInterval;
+        let state = { running: false, paused: false, score: 0, level: 1, mode: 'CLASSIC' };
+        let player = { x:0, y:0, hp:100, lastShot:0, bulletCount:1, medkits:0 };
+        let player2 = { x:0, y:0, active: false }; 
+        let entities = { bullets:[], enemies:[], eBullets:[], allies:[], particles:[], boss:null };
+        
+        let campaign = { phase: 'WAVE_1', waveStartTime: 0, startScore: 0 };
+
+        window.openSettings = function() { document.getElementById('settings-modal').style.display = 'flex'; }
+        window.closeSettings = function() { document.getElementById('settings-modal').style.display = 'none'; }
+        
+        window.openControlSelector = function() {
+            document.getElementById('control-selector').style.display = 'flex';
+        }
+        window.closeControlSelector = function() {
+            document.getElementById('control-selector').style.display = 'none';
+        }
+        
+        window.selectControlMode = function(mode) {
+            playUiSound('click');
+            gameSettings.controlMode = mode;
+            localStorage.setItem('astral_control_mode', mode);
+            updateSettingsUI();
+            closeControlSelector();
+        }
+
+        function updateSettingsUI() {
+            const btn = document.getElementById('ctrl-toggle-btn');
+            btn.innerText = gameSettings.controlMode;
+            btn.classList.remove('active');
+            btn.style.borderColor = '#5599ff'; btn.style.color = '#5599ff';
+
+            if(gameSettings.controlMode === 'MOUSE') {
+                btn.classList.add('active');
+            } else if(gameSettings.controlMode === 'TOGETHER') {
+                btn.classList.add('active');
+                btn.style.borderColor = '#ffaa00'; 
+                btn.style.color = '#ffaa00';
+            }
+        }
+
+        window.startGame = function(mode) {
+            initAudio(); 
+            state = { running: true, paused: false, score: 0, level: 1, mode: mode };
+            player.x = w/2; player.y = h - 100; player.hp = 100; player.bulletCount = 1; player.medkits = 0;
+            
+            if(gameSettings.controlMode === 'TOGETHER') {
+                player2.x = w/2 + 50; player2.y = h - 100; player2.active = true;
+                player.x = w/2 - 50; 
+            } else {
+                player2.active = false;
+            }
+
+            entities = { bullets:[], enemies:[], eBullets:[], allies:[], particles:[], boss:null };
+
+            const campStatus = document.getElementById('campaign-status');
+            if(mode === 'MIX') {
+                campaign.phase = 'WAVE_1'; campaign.waveStartTime = Date.now(); campaign.startScore = 0;
+                campStatus.style.display = 'block';
+            } else {
+                campStatus.style.display = 'none';
+            }
+
+            document.getElementById('menu-screen').style.display = 'none';
+            document.getElementById('hud').style.display = 'flex';
+            document.getElementById('health-container').style.display = 'block';
+            document.getElementById('pause-menu').style.display = 'none';
+            
+            updateUI();
+            clearInterval(logicInterval);
+            logicInterval = setInterval(gameLogic, 1000/60);
+        }
+
+        function gameLogic() {
+            if(!state.running || state.paused) return;
+
+            if (gameSettings.controlMode === 'MOUSE') {
+                player.x += (mouse.x - player.x) * 0.2;
+                player.y += (mouse.y - player.y) * 0.2;
+            } else {
+                if(!touch.active) {
+                    let s = 8;
+                    if(keys['ArrowLeft'] || keys['a']) player.x -= s;
+                    if(keys['ArrowRight'] || keys['d']) player.x += s;
+                    if(keys['ArrowUp'] || keys['w']) player.y -= s;
+                    if(keys['ArrowDown'] || keys['s']) player.y += s;
+                }
+            }
+            player.x = Math.max(20, Math.min(w - 20, player.x));
+            player.y = Math.max(20, Math.min(h - 20, player.y));
+
+            if (gameSettings.controlMode === 'TOGETHER' && player2.active) {
+                player2.x += (mouse.x - player2.x) * 0.2;
+                player2.y += (mouse.y - player2.y) * 0.2;
+                player2.x = Math.max(20, Math.min(w - 20, player2.x));
+                player2.y = Math.max(20, Math.min(h - 20, player2.y));
+            }
+
+            if(entities.boss) {
+                let bossBottom = entities.boss.y + entities.boss.h + 20;
+                if(player.y < bossBottom) player.y = bossBottom;
+                if(player2.active && player2.y < bossBottom) player2.y = bossBottom;
+            }
+
+            let shouldShoot = keys[' '] || keys['Space'] || touch.active || (mouse.down && (gameSettings.controlMode === 'MOUSE' || gameSettings.controlMode === 'TOGETHER'));
+            if(shouldShoot) tryShoot();
+
+            if(state.mode === 'BOSS') { if(!entities.boss) spawnBoss(500 * state.level, 'BOSS RUSH'); } 
+            else if (state.mode === 'CLASSIC') { if(Math.random() < 0.02 + (state.level * 0.002)) spawnEnemy(); } 
+            else if (state.mode === 'MIX') {
+                let timeElapsed = Date.now() - campaign.waveStartTime;
+                let scoreGained = state.score - campaign.startScore;
+                if (campaign.phase === 'WAVE_1') {
+                    if (timeElapsed < 90000 && scoreGained < 600) { if(Math.random() < 0.03) spawnEnemy(); } 
+                    else { entities.enemies = []; campaign.phase = 'BOSS_MINI'; spawnBoss((500 * state.level) / 3, 'MINI BOSS'); }
+                } 
+                else if (campaign.phase === 'BOSS_MINI') {
+                    if (!entities.boss) { performLevelUp(3); campaign.phase = 'WAVE_2'; campaign.waveStartTime = Date.now(); campaign.startScore = state.score; showNotification("MINI BOSS DEFEATED! LEVEL +3"); }
+                }
+                else if (campaign.phase === 'WAVE_2') {
+                    if (timeElapsed < 90000 && scoreGained < 1000) { if(Math.random() < 0.04) spawnEnemy(); } 
+                    else { entities.enemies = []; campaign.phase = 'BOSS_MAIN'; spawnBoss(500 * state.level, 'MAIN BOSS'); }
+                }
+                else if (campaign.phase === 'BOSS_MAIN') {
+                    if (!entities.boss) { performLevelUp(2); campaign.phase = 'WAVE_1'; campaign.waveStartTime = Date.now(); campaign.startScore = state.score; showNotification("MAIN BOSS DEFEATED! LEVEL +2"); }
+                }
+                document.getElementById('campaign-status').innerText = `PHASE: ${campaign.phase.replace('_',' ')}`;
+            }
+
+            updateEntities();
+            if (state.mode === 'CLASSIC') checkLevelUp();
+        }
+
+        function performLevelUp(amount) {
+            let oldLevel = state.level; state.level += amount;
+            let rewardDue = false;
+            for(let l = oldLevel + 1; l <= state.level; l++) { if (player.bulletCount < 8) player.bulletCount++; if (l % 3 === 0) rewardDue = true; }
+            if (rewardDue) { state.paused = true; document.getElementById('reward-modal').style.display = 'flex'; }
+        }
+
+        function showNotification(text) {
+            let msg = document.getElementById('game-msg');
+            msg.innerText = text; msg.style.color = "#00eaff"; msg.style.opacity = 1;
+            setTimeout(() => msg.style.opacity = 0, 3000);
+        }
+
+        function spawnEnemy() {
+            let availableShapes = ['SQUARE'];
+            if (state.level >= 3) availableShapes.push('DIAMOND');
+            if (state.level >= 6) availableShapes.push('CIRCLE');
+            let shape = availableShapes[Math.floor(Math.random() * availableShapes.length)];
+            let isBlue = Math.random() < 0.15;
+            let hp = 1; let speed = 2 + (state.level * 0.1);
+            let color = isBlue ? '#00eaff' : '#ff0055';
+            if (shape === 'SQUARE') { hp = 2 + Math.floor(state.level/2); }
+            else if (shape === 'DIAMOND') { hp = 5 + state.level; speed *= 0.7; }
+            else if (shape === 'CIRCLE') { hp = 1 + state.level; speed *= 1.5; }
+            if (isBlue) hp *= 1.5;
+            entities.enemies.push({ x: Math.random()*(w-40)+20, y: -40, shape: shape, isBlue: isBlue, hp: hp, vy: speed, vx: 0, color: color, w: 30, h: 30 });
+        }
+
+        function spawnBoss(hpValue, title) {
+            let bossHp = hpValue || 500 * state.level;
+            entities.boss = { x:w/2-50, y:-100, w:100, h:80, hp:bossHp, maxHp:bossHp, halfHpTriggered: false };
+            document.getElementById('boss-ui').style.display = 'block';
+            document.getElementById('boss-name').innerText = title || "ANCIENT GUARDIAN";
+        }
+
+        function updateEntities() {
+            entities.allies.forEach((a,i) => {
+                let target = player; 
+                if (a.owner === 'P2' && player2.active) target = player2;
+                a.x += (target.x + (i%2==0?50:-50) - a.x) * 0.1;
+                a.y += (target.y + 20 - a.y) * 0.1;
+            });
+
+            entities.enemies.forEach((e, i) => {
+                e.y += e.vy; e.x += e.vx;
+                if(e.isBlue) e.x += (player.x - e.x) * 0.02;
+                if(e.shape === 'CIRCLE') e.x += Math.sin(Date.now()/200) * 3;
+                let canShoot = e.isBlue || (e.shape === 'SQUARE' && state.score >= 500);
+                if (canShoot && Math.random() < 0.015) { entities.eBullets.push({x:e.x+e.w/2, y:e.y+15, vx:0, vy:7}); }
+                if(rectCollide(e, player)) { hurtPlayer(10); entities.enemies.splice(i,1); }
+                else if(player2.active && rectCollide(e, player2)) { hurtPlayer(10); entities.enemies.splice(i,1); }
+                else if(e.y > h) entities.enemies.splice(i,1);
+            });
+
+            entities.bullets.forEach((b, i) => {
+                b.y += b.vy; b.x += b.vx;
+                if(b.y < -10) { entities.bullets.splice(i,1); return; }
+                for(let j=entities.enemies.length-1; j>=0; j--) {
+                    if(rectCollide({x:b.x, y:b.y, w:4, h:10}, entities.enemies[j])) {
+                        let enemy = entities.enemies[j]; enemy.hp--; 
+                        entities.bullets.splice(i,1); createParticles(b.x, b.y, enemy.color, 3);
+                        if(enemy.hp <= 0) {
+                            state.score += 10; if (enemy.isBlue) triggerChaos(); 
+                            entities.enemies.splice(j,1); createParticles(enemy.x, enemy.y, enemy.color, 10);
+                        }
+                        break;
+                    }
+                }
+                if(entities.boss && rectCollide({x:b.x, y:b.y, w:4, h:10}, entities.boss)) {
+                    entities.boss.hp -= 2; entities.bullets.splice(i,1);
+                    if(state.mode === 'BOSS' && entities.boss.hp <= entities.boss.maxHp / 2 && !entities.boss.halfHpTriggered) {
+                        entities.boss.halfHpTriggered = true; performLevelUp(1); showNotification("BOSS WEAKENED! LEVEL UP!");
+                    }
+                    if(entities.boss.hp <= 0) killBoss();
+                }
+            });
+
+            entities.eBullets.forEach((eb, i) => {
+                eb.x += eb.vx; eb.y += eb.vy;
+                if(rectCollide({x:eb.x-3,y:eb.y-3,w:6,h:6}, player)) { hurtPlayer(10); entities.eBullets.splice(i,1); } 
+                else if(player2.active && rectCollide({x:eb.x-3,y:eb.y-3,w:6,h:6}, player2)) { hurtPlayer(10); entities.eBullets.splice(i,1); }
+                else if(eb.y > h) entities.eBullets.splice(i,1);
+            });
+
+            if(entities.boss) {
+                let b = entities.boss;
+                if(b.y < 100) b.y += 1; b.x += Math.sin(Date.now()/1000) * 2;
+                if(Math.random() < 0.05) entities.eBullets.push({x:b.x+b.w/2, y:b.y+b.h, vx:(Math.random()-0.5)*4, vy:6});
+            }
+
+            entities.particles.forEach((p,i) => { p.x += p.vx; p.y += p.vy; p.life--; if(p.life<=0) entities.particles.splice(i,1); });
+            updateUI();
+        }
+
+        function triggerChaos() {
+            let effect = Math.random(); let msg = document.getElementById('game-msg');
+            if(effect < 0.3) { hurtPlayer(5); msg.innerText = "CHAOS: HULL DAMAGE!"; msg.style.color = "#f00"; } 
+            else if (effect < 0.6) { entities.enemies.forEach(e => e.vy += 2); msg.innerText = "CHAOS: ENEMY SPEED UP!"; msg.style.color = "#ffaa00"; } 
+            else { for(let k=0; k<3; k++) spawnEnemy(); msg.innerText = "CHAOS: REINFORCEMENTS!"; msg.style.color = "#00eaff"; }
+            msg.style.opacity = 1; setTimeout(() => msg.style.opacity = 0, 2000);
+        }
+
+        function checkLevelUp() { if (state.score >= state.level * 200) performLevelUp(1); }
+
+        function tryShoot() {
+            const now = Date.now();
+            if(now - player.lastShot > 140) {
+                player.lastShot = now; playTone('shoot');
+                const fireBullets = (origin, color) => {
+                    let cnt = player.bulletCount;
+                    for(let i=0; i<cnt; i++) {
+                        let spread = (i - (cnt-1)/2) * 8; 
+                        entities.bullets.push({x: origin.x, y: origin.y - 20, vx: spread * 0.1, vy: -15, color: color});
+                    }
+                };
+                fireBullets(player, '#0ff');
+                if(player2.active) fireBullets(player2, '#ffaa00');
+                entities.allies.forEach(a => { entities.bullets.push({x: a.x, y: a.y, vx: 0, vy: -15, color: '#0f0'}); });
+            }
+        }
+
+        window.applyReward = function(type) {
+            if(type === 'DRONE') {
+                entities.allies.push({x: player.x, y: player.y, owner: 'P1'});
+                if(gameSettings.controlMode === 'TOGETHER' && player2.active) entities.allies.push({x: player2.x, y: player2.y, owner: 'P2'});
+            }
+            if(type === 'MEDKIT') { if (player.medkits < 2) player.medkits++; updateUI(); }
+            document.getElementById('reward-modal').style.display = 'none'; state.paused = false;
+        }
+
+        window.useMedkit = function() { if(player.medkits > 0) { player.medkits--; player.hp = 100; updateUI(); } }
+
+        function killBoss() {
+            state.score += 2000; entities.boss = null; document.getElementById('boss-ui').style.display = 'none';
+            if(state.mode === 'BOSS') { performLevelUp(1); showNotification("BOSS DESTROYED! LEVEL UP!"); } 
+            else if (state.mode === 'CLASSIC') { state.level++; state.paused = true; document.getElementById('reward-modal').style.display = 'flex'; }
+        }
+
+        function hurtPlayer(amt) {
+            player.hp -= amt; playTone('hit'); 
+            if(player.hp <= 0) { alert("GAME OVER - SCORE: " + state.score); exitToMenu(); }
+        }
+
+        function createParticles(x, y, color, count) {
+            for(let i=0; i<count; i++) { entities.particles.push({ x:x, y:y, vx:(Math.random()-0.5)*5, vy:(Math.random()-0.5)*5, life: 15, color: color }); }
+        }
+
+        function rectCollide(r1, r2) { return (Math.abs(r1.x - r2.x) < 20 && Math.abs(r1.y - r2.y) < 20); }
+
+        function updateUI() {
+            document.getElementById('score-el').innerText = state.score;
+            document.getElementById('lvl-el').innerText = state.level;
+            document.getElementById('health-fill').style.width = Math.max(0, player.hp) + "%";
+            if(entities.boss) document.getElementById('boss-hp-fill').style.width = (entities.boss.hp / entities.boss.maxHp * 100) + "%";
+            let btn = document.getElementById('medkit-btn');
+            if (player.medkits > 0) { btn.style.display = 'flex'; document.getElementById('medkit-stock').innerText = player.medkits; } else { btn.style.display = 'none'; }
+        }
+
+        function render() {
+            requestAnimationFrame(render);
+            if(state.paused) return; 
+            ctx.clearRect(0,0,w,h);
+            ctx.fillStyle = '#fff';
+            stars.forEach(s => { s.y += s.v; if(s.y > h) s.y = 0; ctx.globalAlpha = Math.random(); ctx.fillRect(s.x, s.y, s.s, s.s); });
+            ctx.globalAlpha = 1;
+            if(!state.running) return;
+
+            // Player 1
+            ctx.save(); ctx.translate(player.x, player.y);
+            ctx.shadowBlur = 15; ctx.shadowColor = '#00ffff'; ctx.strokeStyle = '#00ffff'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(15, 15); ctx.lineTo(0, 5); ctx.lineTo(-15, 15); 
+            ctx.closePath(); ctx.fillStyle='#000'; ctx.fill(); ctx.stroke(); ctx.restore();
+
+            // Player 2
+            if(player2.active) {
+                ctx.save(); ctx.translate(player2.x, player2.y);
+                ctx.shadowBlur = 15; ctx.shadowColor = '#ffaa00'; ctx.strokeStyle = '#ffaa00'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(15, 10); ctx.lineTo(0, 15); ctx.lineTo(-15, 10); 
+                ctx.closePath(); ctx.fillStyle='#000'; ctx.fill(); ctx.stroke(); ctx.restore();
+            }
+
+            ctx.fillStyle = '#0f0'; ctx.shadowBlur = 10; ctx.shadowColor='#0f0';
+            entities.allies.forEach(a => ctx.fillRect(a.x-5, a.y-5, 10, 10));
+
+            entities.enemies.forEach(e => {
+                ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(Date.now()/500); 
+                ctx.shadowBlur = 15; ctx.shadowColor = e.color; ctx.strokeStyle = e.color; ctx.lineWidth = 2;
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                ctx.beginPath();
+                if(e.shape === 'CIRCLE') ctx.arc(0, 0, 15, 0, Math.PI*2);
+                else if (e.shape === 'DIAMOND') { ctx.moveTo(0, -15); ctx.lineTo(15, 0); ctx.lineTo(0, 15); ctx.lineTo(-15, 0); ctx.closePath(); }
+                else ctx.rect(-12, -12, 24, 24);
+                ctx.fill(); ctx.stroke(); ctx.restore();
+            });
+
+            ctx.shadowBlur = 10;
+            entities.bullets.forEach(b => {
+                ctx.strokeStyle = b.color; ctx.shadowColor = b.color;
+                ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + b.vx, b.y + 20); ctx.stroke();
+            });
+            
+            ctx.fillStyle = '#fff'; ctx.shadowColor = '#f00';
+            entities.eBullets.forEach(eb => { ctx.beginPath(); ctx.arc(eb.x, eb.y, 4, 0, Math.PI*2); ctx.fill(); });
+
+            if(entities.boss) {
+                let b = entities.boss;
+                ctx.save(); ctx.translate(b.x, b.y);
+                ctx.shadowBlur = 40; ctx.shadowColor = '#ff0000'; ctx.fillStyle = '#440000'; ctx.strokeStyle = '#ff0000'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(0, 50); ctx.lineTo(60, -20); ctx.lineTo(30, -50); ctx.lineTo(-30, -50); ctx.lineTo(-60, -20);
+                ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+            }
+
+            entities.particles.forEach(p => {
+                ctx.fillStyle = p.color; ctx.shadowBlur = 5; ctx.shadowColor = p.color; ctx.fillRect(p.x, p.y, 3, 3);
+            });
+            ctx.shadowBlur = 0;
+        }
+
+        window.togglePause = function() {
+            if(!state.running) return;
+            state.paused = !state.paused;
+            document.getElementById('pause-menu').style.display = state.paused ? 'flex' : 'none';
+        }
+
+        window.exitToMenu = function() {
+            state.running = false;
+            document.getElementById('pause-menu').style.display = 'none';
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('health-container').style.display = 'none';
+            document.getElementById('medkit-btn').style.display = 'none';
+            document.getElementById('menu-screen').style.display = 'flex';
+            document.getElementById('boss-ui').style.display = 'none';
+            document.getElementById('reward-modal').style.display = 'none';
+            
+            let sScore = parseInt(localStorage.getItem('astral_max_score') || 0);
+            let sLvl = parseInt(localStorage.getItem('astral_max_lvl') || 1);
+            if(state.score > sScore) localStorage.setItem('astral_max_score', state.score);
+            if(state.level > sLvl) localStorage.setItem('astral_max_lvl', state.level);
+            loadData();
+        }
+
+        render();
+    </script>
+</body>
+</html>
